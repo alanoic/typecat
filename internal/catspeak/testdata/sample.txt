@@ -1,0 +1,3 @@
+The quick brown fox jumps over the lazy dog.
+This is a demonstration of the typecat utility.
+I've got a cat, and it's about time you knew about it.
