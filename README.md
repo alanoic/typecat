@@ -1,56 +1,157 @@
+<div align="center">
+
+<!-- Logo: add the image at assets/logo.png and uncomment the line below.
+<img src="assets/logo.png" alt="typecat logo" width="160">
+-->
+
 # typecat 🐱
 
-Typecat is a command-line utility that transforms text files into "lolcat" or "catspeak" language. Instead of letting your terminal spout boring prose, typecat translates your content into playful feline-speak:
-> *Correct grammar becomes creative chaos, proper nouns stay majestic, and your files get the meow treatment they deserve*.
+**Like `cat`, but your files come out in catspeak.**
 
-## Installation
+[![CI](https://github.com/alanoic/typecat/actions/workflows/ci.yml/badge.svg)](https://github.com/alanoic/typecat/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/alanoic/typecat?sort=semver)](https://github.com/alanoic/typecat/releases/latest)
+[![Go Reference](https://pkg.go.dev/badge/github.com/alanoic/typecat.svg)](https://pkg.go.dev/github.com/alanoic/typecat)
+[![Go Report Card](https://goreportcard.com/badge/github.com/alanoic/typecat)](https://goreportcard.com/report/github.com/alanoic/typecat)
+[![Go version](https://img.shields.io/github/go-mod/go-version/alanoic/typecat)](go.mod)
+[![License: GPL v3](https://img.shields.io/github/license/alanoic/typecat)](LICENSE)
 
-### From source (requires Go 1.20+)
-```sh
-go install github.com/alanoic/typecat@latest
-```
+[Install](#-install) · [Usage](#-usage) · [How it works](#-how-it-works) · [Development](#-development) · [Releasing](#-releasing)
 
-### Building locally
-```sh
-# build with make
-make build
+</div>
 
-# or build manually
-go build -o bin/typecat .
-```
+---
 
-The dictionary file is embedded into the binary at compile time using Go's `embed` package, so the resulting executable is self‑contained and does not need the `data/dictionary.yml` file at runtime.
+Typecat is a command-line utility that translates text files into "lolcat" or "catspeak". Instead of letting your terminal spout boring prose, typecat gives your files the meow treatment they deserve.
 
-## Usage
-
-### Basic usage
-```sh
-typecat <path-to-file>
-```
-
-Reads the file and prints the transformed content to stdout.
-
-### Examples
-
-```sh
-# Transform any file
-typecat README.md
-```
-
-### Example transformation
-
-**Input:**
-```
-The quick brown fox jumps over the lazy dog.
-This is a demonstration of the typecat utility.
-```
-
-**Output (transformed to lolcat):**
-```
+```console
+$ typecat story.txt
 TEH QUICK BROWN FOX JUMPS OVAR TEH LAZY DOG.
 DIS IZ DEMONSTRATION OV TEH TYPECAT UTILITY.
 ```
 
-## Sources
-The dictionary used in this project is adopted from http://www.dribin.org/dave/lolspeak/ by Dave Dribin.
-The actual dictionary file is from the [lolspeak](https://github.com/matthewhadley/lolspeak) project by Matthew Hadley.
+## 📦 Install
+
+### Download a binary
+
+Grab the archive for your platform from the [latest release](https://github.com/alanoic/typecat/releases/latest). Builds are available for Linux, macOS and Windows on both `amd64` and `arm64`. Unpack it and put `typecat` (or `typecat.exe`) somewhere on your `PATH`.
+
+Each release includes a `checksums.txt` so you can verify the download:
+
+```sh
+sha256sum --ignore-missing -c checksums.txt
+```
+
+### With Go
+
+Requires Go 1.25 or newer.
+
+```sh
+go install github.com/alanoic/typecat@latest
+```
+
+### From source
+
+```sh
+git clone https://github.com/alanoic/typecat.git
+cd typecat
+make build        # binary ends up in ./bin
+```
+
+## 🐾 Usage
+
+```text
+Usage: typecat [options] <path-to-file>
+  -version
+        print version information and exit
+```
+
+| Command | What it does |
+| --- | --- |
+| `typecat notes.txt` | Print `notes.txt` translated into catspeak |
+| `typecat --version` | Print the version, commit and build date |
+| `typecat -h` | Show help |
+
+### Example
+
+**Input**
+
+```text
+The quick brown fox jumps over the lazy dog.
+This is a demonstration of the typecat utility.
+```
+
+**Output**
+
+```text
+TEH QUICK BROWN FOX JUMPS OVAR TEH LAZY DOG.
+DIS IZ DEMONSTRATION OV TEH TYPECAT UTILITY.
+```
+
+## 🧶 How it works
+
+1. typecat reads the whole file.
+2. Every word (letters, digits and apostrophes) is looked up, case-insensitively, in a dictionary of about 2,250 catspeak translations, so `the` becomes `TEH` and `it's` becomes `IZ`.
+3. Words the dictionary doesn't know are simply SHOUTED in uppercase. Some words, like `a`, are dropped entirely.
+
+The dictionary lives in [`internal/catspeak/data/dictionary.yml`](internal/catspeak/data/dictionary.yml) and is embedded into the binary with Go's `embed` package, so the executable is fully self-contained.
+
+## 🛠️ Development
+
+```text
+.
+├── main.go                      # entry point and version info
+├── internal/
+│   ├── cli/                     # flags, file reading, output
+│   └── catspeak/                # the translation and its dictionary
+│       ├── data/dictionary.yml
+│       └── testdata/            # golden-file test fixtures
+├── .github/workflows/           # CI and release pipelines
+├── .goreleaser.yaml             # release build configuration
+└── Makefile
+```
+
+Common tasks (run `make help` for the full list):
+
+| Command | What it does |
+| --- | --- |
+| `make build` | Build `./bin/typecat` |
+| `make run FILE=README.md` | Build and run on a file |
+| `make test` | Run the tests with the race detector |
+| `make cover` | Run the tests with a coverage report |
+| `make lint` | Run [golangci-lint](https://golangci-lint.run/welcome/install/) |
+| `make check` | Run vet, lint and tests, the same checks as CI |
+| `make release-snapshot` | Build every release archive locally, without publishing |
+
+### Continuous integration
+
+Every push to `main` and every pull request runs:
+
+- **Lint**: checks that `go.mod` is tidy, then runs `go vet` and golangci-lint.
+- **Test**: runs `go test -race` on Linux, Windows and macOS, plus the latest Go release.
+- **Vulnerability check**: runs `govulncheck` against the Go vulnerability database.
+- **Release dry run**: builds every release archive with GoReleaser, without publishing anything.
+
+Dependabot keeps Go modules and GitHub Actions up to date every week.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose changes.
+
+## 🚀 Releasing
+
+Releases are cut by pushing a [semantic version](https://semver.org) tag:
+
+```sh
+git checkout main && git pull
+git tag -a v1.1.0 -m "v1.1.0"
+git push origin v1.1.0
+```
+
+The [Release workflow](.github/workflows/release.yml) then runs the tests and uses [GoReleaser](https://goreleaser.com) to build every platform, attach the archives and checksums, and publish a GitHub Release. The release notes are generated from the merged pull requests and grouped by label (see [`.github/release.yml`](.github/release.yml)), so the [Releases page](https://github.com/alanoic/typecat/releases) is the changelog. Tags with a suffix such as `v1.2.0-rc.1` are marked as pre-releases.
+
+## 🙏 Credits
+
+- The dictionary is adapted from [lolspeak](http://www.dribin.org/dave/lolspeak/) by Dave Dribin.
+- The dictionary file itself comes from the [lolspeak](https://github.com/matthewhadley/lolspeak) project by Matthew Hadley.
+
+## 📄 License
+
+typecat is free software, licensed under the [GNU General Public License v3.0](LICENSE).

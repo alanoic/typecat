@@ -1,4 +1,4 @@
-package internal
+package cli
 
 import (
 	"fmt"
@@ -6,10 +6,11 @@ import (
 	"path/filepath"
 )
 
-func ParseFileContent(path string) (string, error) {
+// readFile resolves path and returns the file's content.
+func readFile(path string) (string, error) {
 	absPath, err := filepath.Abs(path)
 	if err != nil {
-		return "", fmt.Errorf("Error resolving path: %v", err)
+		return "", fmt.Errorf("Error resolving path: %w", err)
 	}
 
 	file, err := os.Stat(absPath)
@@ -22,7 +23,7 @@ func ParseFileContent(path string) (string, error) {
 
 	bytes, err := os.ReadFile(absPath)
 	if err != nil {
-		return "", fmt.Errorf("Error reading file: %v", err)
+		return "", fmt.Errorf("Error reading file: %w", err)
 	}
 	return string(bytes), nil
 }

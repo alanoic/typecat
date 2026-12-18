@@ -1,29 +1,32 @@
+// Command typecat prints a file translated into catspeak.
 package main
 
 import (
-	"fmt"
 	"os"
+	"runtime/debug"
 
-	typecat "github.com/alanoic/typecat/internal"
+	"github.com/alanoic/typecat/internal/cli"
+)
+
+// Set at build time via -ldflags "-X main.version=... -X main.commit=... -X main.date=...".
+var (
+	version = "dev"
+	commit  = "none"
+	date    = "unknown"
 )
 
 func main() {
-	path, err := typecat.ParseArgs(os.Args)
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
+	os.Exit(cli.Run(os.Args[1:], os.Stdout, os.Stderr, buildInfo()))
+}
 
-	content, err := typecat.ParseFileContent(path)
-	if err != nil {
-		fmt.Println(err)
-		return
+// buildInfo returns the build metadata, falling back to the module
+// version embedded by `go install module@version`.
+func buildInfo() cli.BuildInfo {
+	info := cli.BuildInfo{Version: version, Commit: commit, Date: date}
+	if info.Version == "dev" {
+		if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+			info.Version = bi.Main.Version
+		}
 	}
-
-	result, err := typecat.TransformContent(content)
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
-	fmt.Printf("%s", result)
+	return info
 }

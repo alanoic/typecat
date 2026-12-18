@@ -1,0 +1,7 @@
+# Normalise line endings so Go sources and test fixtures are identical on
+# every OS (Windows checkouts would otherwise get CRLF and break golden tests).
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.gif binary
