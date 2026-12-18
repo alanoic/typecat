@@ -23,11 +23,8 @@ func (b BuildInfo) String() string {
 }
 
 // Run executes typecat with args (excluding the program name) and
-// returns the process exit code.
-//
-// Note: errors are currently printed to stdout and the exit code is 0,
-// matching the tool's original behaviour. This is tracked as a known
-// issue and will be changed separately.
+// returns the process exit code. Output goes to stdout; errors go to
+// stderr with exit code 1 (or 2 for invalid flags).
 func Run(args []string, stdout, stderr io.Writer, build BuildInfo) int {
 	fs := flag.NewFlagSet("typecat", flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -51,34 +48,37 @@ func Run(args []string, stdout, stderr io.Writer, build BuildInfo) int {
 
 	path, err := parsePath(fs.Args())
 	if err != nil {
-		_, _ = fmt.Fprintln(stdout, err)
-		return 0
+		return fail(stderr, err)
 	}
 
 	content, err := readFile(path)
 	if err != nil {
-		_, _ = fmt.Fprintln(stdout, err)
-		return 0
+		return fail(stderr, err)
 	}
 
 	result, err := catspeak.Transform(content)
 	if err != nil {
-		_, _ = fmt.Fprintln(stdout, err)
-		return 0
+		return fail(stderr, err)
 	}
 	_, _ = fmt.Fprint(stdout, result)
 	return 0
 }
 
+// fail prints err to stderr and returns the exit code for a failed run.
+func fail(stderr io.Writer, err error) int {
+	_, _ = fmt.Fprintf(stderr, "typecat: %v\n", err)
+	return 1
+}
+
 // parsePath returns the file path from the positional arguments.
 func parsePath(args []string) (string, error) {
 	if len(args) < 1 {
-		return "", fmt.Errorf("File not specified")
+		return "", errors.New("file not specified")
 	}
 
 	path := strings.TrimSpace(args[0])
 	if path == "" {
-		return "", fmt.Errorf("File path cannot be empty or whitespace")
+		return "", errors.New("file path cannot be empty or whitespace")
 	}
 	return path, nil
 }

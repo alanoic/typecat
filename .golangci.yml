@@ -13,16 +13,6 @@ linters:
     - unparam
     - usestdlibvars
 
-  exclusions:
-    rules:
-      # The user-facing error messages are capitalised and printed as-is.
-      # Remove this once error handling is reworked (errors to stderr,
-      # non-zero exit codes).
-      - path: internal/
-        text: "error strings should not"
-        linters:
-          - staticcheck
-          - revive
 
 formatters:
   enable:

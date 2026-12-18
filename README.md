@@ -69,6 +69,8 @@ Usage: typecat [options] <path-to-file>
 | `typecat --version` | Print the version, commit and build date |
 | `typecat -h` | Show help |
 
+The translation is written to stdout. Errors go to stderr, and typecat exits with code 1 if the file can't be read (2 for an unknown flag), so it works in scripts and pipelines.
+
 ### Example
 
 **Input**
@@ -88,7 +90,7 @@ DIS IZ DEMONSTRATION OV TEH TYPECAT UTILITY.
 ## 🧶 How it works
 
 1. typecat reads the whole file.
-2. Every word (letters, digits and apostrophes) is looked up, case-insensitively, in a dictionary of about 2,250 catspeak translations, so `the` becomes `TEH` and `it's` becomes `IZ`.
+2. Every word (letters in any language, digits and apostrophes, straight or curly) is looked up, case-insensitively, ignoring quotes around it, in a dictionary of about 2,250 catspeak translations, so `the` becomes `TEH` and `it's` becomes `IZ`.
 3. Words the dictionary doesn't know are simply SHOUTED in uppercase. Some words, like `a`, are dropped entirely.
 
 The dictionary lives in [`internal/catspeak/data/dictionary.yml`](internal/catspeak/data/dictionary.yml) and is embedded into the binary with Go's `embed` package, so the executable is fully self-contained.
