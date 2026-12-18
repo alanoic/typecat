@@ -1,0 +1,51 @@
+# GoReleaser configuration: https://goreleaser.com/customization/
+# Release by pushing a tag:  git tag v1.2.3 && git push origin v1.2.3
+version: 2
+
+project_name: typecat
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - main: .
+    binary: typecat
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }} -X main.commit={{ .ShortCommit }} -X main.date={{ .Date }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+# Release notes come from GitHub's generator, grouped by PR labels
+# (see .github/release.yml). Edit them on the release page if needed.
+changelog:
+  use: github-native
+
+release:
+  draft: false
+  prerelease: auto
+  footer: |
+    **Install:** download the archive for your platform below, or run
+    `go install github.com/alanoic/typecat@{{ .Tag }}`.
