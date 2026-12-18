@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -59,8 +60,6 @@ func TestRunUnknownFlag(t *testing.T) {
 	}
 }
 
-// The cases below pin down the current error behaviour (message on stdout,
-// exit code 0). They are expected to change when error handling is fixed.
 func TestRunErrors(t *testing.T) {
 	dir := t.TempDir()
 	tests := []struct {
@@ -68,20 +67,75 @@ func TestRunErrors(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"no file", nil, "File not specified"},
-		{"blank path", []string{"   "}, "File path cannot be empty or whitespace"},
-		{"missing file", []string{filepath.Join(dir, "missing.txt")}, "File does not exist at"},
+		{"no file", nil, "typecat: file not specified"},
+		{"blank path", []string{"   "}, "typecat: file path cannot be empty or whitespace"},
+		{"missing file", []string{filepath.Join(dir, "missing.txt")}, "typecat: file does not exist at"},
 		{"directory", []string{dir}, "is a directory, not a file"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			code, stdout, _ := run(t, tt.args...)
-			if code != 0 {
-				t.Errorf("exit code = %d, want 0", code)
+			code, stdout, stderr := run(t, tt.args...)
+			if code != 1 {
+				t.Errorf("exit code = %d, want 1", code)
 			}
-			if !strings.Contains(stdout, tt.want) {
-				t.Errorf("stdout = %q, want it to contain %q", stdout, tt.want)
+			if stdout != "" {
+				t.Errorf("stdout = %q, want it empty", stdout)
+			}
+			if !strings.Contains(stderr, tt.want) {
+				t.Errorf("stderr = %q, want it to contain %q", stderr, tt.want)
 			}
 		})
+	}
+}
+
+// TestRunStatError covers os.Stat failing for a reason other than the file
+// not existing. It used to cause a nil-pointer panic.
+func TestRunStatError(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a path through a regular file reports not-exist on Windows")
+	}
+	file := filepath.Join(t.TempDir(), "in.txt")
+	if err := os.WriteFile(file, []byte("the dog\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Stat fails with ENOTDIR because in.txt is not a directory.
+	code, stdout, stderr := run(t, filepath.Join(file, "child.txt"))
+	if code != 1 {
+		t.Errorf("exit code = %d, want 1", code)
+	}
+	if stdout != "" {
+		t.Errorf("stdout = %q, want it empty", stdout)
+	}
+	if !strings.Contains(stderr, "typecat: cannot access file") {
+		t.Errorf("stderr = %q, want it to report the access error", stderr)
+	}
+}
+
+// TestRunPermissionDenied covers a file that exists but cannot be read.
+func TestRunPermissionDenied(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix permissions do not apply on Windows")
+	}
+	if os.Geteuid() == 0 {
+		t.Skip("root ignores file permissions")
+	}
+	dir := filepath.Join(t.TempDir(), "locked")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "in.txt"), []byte("the dog\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+
+	code, _, stderr := run(t, filepath.Join(dir, "in.txt"))
+	if code != 1 {
+		t.Errorf("exit code = %d, want 1", code)
+	}
+	if !strings.Contains(stderr, "permission denied") {
+		t.Errorf("stderr = %q, want it to mention permission denied", stderr)
 	}
 }
