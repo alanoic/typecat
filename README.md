@@ -1,10 +1,8 @@
 <div align="center">
 
-<!-- Logo: add the image at assets/logo.png and uncomment the line below.
-<img src="assets/logo.png" alt="typecat logo" width="160">
--->
+<img src="assets/logo.png" alt="typecat logo: a cat peeking over a terminal window" width="180">
 
-# typecat 🐱
+# typecat
 
 **Like `cat`, but your files come out in catspeak.**
 
