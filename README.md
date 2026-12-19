@@ -59,15 +59,17 @@ make build        # binary ends up in ./bin
 
 ```text
 Usage: typecat [options] <path-to-file>
-  -version
-        print version information and exit
+
+Options:
+  -h, --help   show this help and exit
+  --version    print version information and exit
 ```
 
 | Command | What it does |
 | --- | --- |
 | `typecat notes.txt` | Print `notes.txt` translated into catspeak |
-| `typecat --version` | Print the version, commit and build date |
-| `typecat -h` | Show help |
+| `typecat --version` | Print the version, plus the commit and build date when known |
+| `typecat -h` or `typecat --help` | Show help |
 
 The translation is written to stdout. Errors go to stderr, and typecat exits with code 1 if the file can't be read (2 for an unknown flag), so it works in scripts and pipelines.
 
